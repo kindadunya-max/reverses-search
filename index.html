@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>البحث عن المحميات</title>
+
+<style>
+body {
+    font-family: Arial;
+    direction: rtl;
+    text-align: right;
+    padding: 20px;
+}
+
+input {
+    padding: 8px;
+    margin: 5px;
+    width: 250px;
+}
+
+button {
+    padding: 8px 15px;
+    cursor: pointer;
+}
+
+.result {
+    margin-top: 15px;
+    border: 1px solid #ccc;
+    padding: 15px;
+    border-radius: 5px;
+}
+
+.error {
+    color: red;
+    margin-top: 20px;
+}
+</style>
+</head>
+
+<body>
+
+<h2>البحث عن محمية</h2>
+
+<input type="text" id="nameInput" placeholder="اسم المحمية">
+<input type="text" id="govInput" placeholder="المحافظة">
+<input type="text" id="typeInput" placeholder="النوع السائد">
+
+<br><br>
+
+<button onclick="searchReserve()">بحث</button>
+
+<div id="results"></div>
+
+<script>
+async function searchReserve() {
+
+    const resultsDiv = document.getElementById("results");
+    resultsDiv.innerHTML = "جاري البحث...";
+
+    const nameValue = encodeURIComponent(document.getElementById("nameInput").value);
+    const govValue = encodeURIComponent(document.getElementById("govInput").value);
+    const typeValue = encodeURIComponent(document.getElementById("typeInput").value);
+
+    let url = "https://api.baserow.io/api/database/rows/table/832302/?user_field_names=true";
+
+    if (nameValue) {
+        url += "&filter__اسم المحمية__contains=" + nameValue;
+    }
+
+    if (govValue) {
+        url += "&filter__المحافظة__contains=" + govValue;
+    }
+
+    if (typeValue) {
+        url += "&filter__النوع السائد__contains=" + typeValue;
+    }
+
+    try {
+        const response = await fetch(url, {
+            headers: {
+                "Authorization": "TOKEN 6rCY8gbPUZwXYcdyUtHPpTnlVuqqFwaj"
+            }
+        });
+
+        const data = await response.json();
+
+        // إذا في خطأ من السيرفر
+        if (!response.ok) {
+            resultsDiv.innerHTML = `
+                <div class="error">
+                    خطأ في الاتصال بالسيرفر <br>
+                    كود الخطأ: ${response.status} <br>
+                    الرسالة: ${JSON.stringify(data)}
+                </div>
+            `;
+            return;
+        }
+
+        // إذا ما في نتائج
+        if (!data.results || data.results.length === 0) {
+            resultsDiv.innerHTML = "لا توجد نتائج";
+            return;
+        }
+
+        // عرض النتائج
+        resultsDiv.innerHTML = "";
+
+        data.results.forEach(row => {
+            resultsDiv.innerHTML += `
+                <div class="result">
+                    <h3>${row["اسم المحمية"] || "-"}</h3>
+                    <p><strong>المحافظة:</strong> ${row["المحافظة"] || "-"}</p>
+                    <p><strong>النوع السائد:</strong> ${row["النوع السائد"] || "-"}</p>
+                    <p><strong>المساحة /هـ:</strong> ${row["المساحة /هـ"] || "-"}</p>
+                    <p><strong>سنة التأسيس:</strong> ${row["سنة التأسيس"] || "-"}</p>
+                    <p><strong>رقم قرار الإعلان:</strong> ${row["رقم قرار الإعلان"] || "-"}</p>
+                    <p><strong>التصنيف الجديد:</strong> ${row["التصنيف الجديد"] || "-"}</p>
+                    <p><strong>التسمية وفق القرار:</strong> ${row["التسمية وفق القرار"] || "-"}</p>
+                    <p><strong>تاريخ الإعلان:</strong> ${row["تاريخ الإعلان"] || "-"}</p>
+                    <p><strong>الهدف من الإعلان:</strong> ${row["الهدف من الإعلان"] || "-"}</p>
+                    <p><strong>عدد الأنواع المسجلة:</strong> ${row["عدد الأنواع المسجلة"] || "-"}</p>
+                    <p><strong>الوضع الإداري:</strong> ${row["الوضع الإداري"] || "-"}</p>
+                </div>
+            `;
+        });
+
+    } catch (error) {
+        resultsDiv.innerHTML = `
+            <div class="error">
+                حدث خطأ غير متوقع: ${error.message}
+            </div>
+        `;
+    }
+}
+</script>
+
+</body>
+</html>
